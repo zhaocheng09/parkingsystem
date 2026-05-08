@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CityONE Megamall — Smart Parking System</title>
+<style>
+  /* ── Google Fonts ── */
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  /* ── CSS Variables ── */
+  :root {
+    --bg:           #EEF2FB;
+    --secondary:    #FFFFFF;
+    --accent:       #4B7BEC;
+    --accent-dark:  #3563D4;
+    --accent-light: #D6E4FF;
+    --success:      #00C9A7;
+    --success-bg:   #E6F9F6;
+    --warning:      #FFB946;
+    --warning-bg:   #FFF4DC;
+    --danger:       #FF5E5E;
+    --danger-bg:    #FFE8E8;
+    --card:         #F5F8FF;
+    --text:         #1A2340;
+    --text-dim:     #7B8DB0;
+    --border:       #DDE5F5;
+    --header-bg:    #4B7BEC;
+    --shadow:       #C8D8F0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--header-bg);
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    box-shadow: 0 2px 12px rgba(75,123,236,.3);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-icon { font-size: 28px; line-height: 1; }
+  .header-title { color: #fff; font-size: 16px; font-weight: 700; }
+  .header-sub   { color: #B8CCFF; font-size: 11px; margin-top: 2px; }
+  .header-clock { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #D0E4FF; }
+
+  /* ── Tab Bar ── */
+  .tab-bar {
+    display: flex;
+    background: var(--secondary);
+    border-bottom: 2px solid var(--border);
+    padding: 0 16px;
+    gap: 4px;
+  }
+  .tab-btn {
+    padding: 12px 20px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+    transition: color .2s, border-color .2s;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--accent); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Tab Content ── */
+  .tab-content { display: none; padding: 16px; }
+  .tab-content.active { display: flex; gap: 16px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--secondary);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(75,123,236,.1), 0 1px 2px rgba(0,0,0,.04);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 18px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-icon  { font-size: 16px; }
+  .card-title { font-size: 13px; font-weight: 700; }
+  .card-body  { padding: 14px 18px; }
+
+  /* ── Form Elements ── */
+  label.field-label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  input[type=text], input[type=password], select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid var(--border);
+    border-radius: 7px;
+    background: var(--secondary);
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input[type=text]:focus, input[type=password]:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(75,123,236,.15);
+  }
+  .field { margin-bottom: 12px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 7px;
+    font-family: 'Noto Sans SC', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: filter .15s, transform .1s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:hover  { filter: brightness(.93); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: var(--text); }
+  .btn-danger  { background: var(--danger);  color: #fff; }
+  .btn-card    { background: var(--card);    color: var(--text); border: 1px solid var(--border); }
+  .btn-sm      { width: auto; padding: 5px 12px; font-size: 12px; display: inline-block; }
+  .btn-row     { display: flex; gap: 8px; margin-top: 8px; }
+
+  /* ── Barrier ── */
+  .barrier {
+    padding: 14px;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    transition: background .4s, color .4s;
+  }
+  .barrier.closed { background: var(--danger-bg); color: var(--danger); }
+  .barrier.open   { background: var(--success-bg); color: var(--success); }
+
+  /* ── Fee Table ── */
+  .fee-table { width: 100%; }
+  .fee-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .fee-row:last-child { border-bottom: none; }
+  .fee-label { font-size: 12px; color: var(--text-dim); }
+  .fee-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── Monospace Box ── */
+  .mono-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    min-height: 80px;
+    color: var(--text);
+  }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .data-table th {
+    background: var(--accent-light);
+    color: var(--accent);
+    padding: 8px 10px;
+    text-align: center;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 7px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .data-table tr:hover td { background: #f0f4ff; }
+  .data-table tr.status-COMPLETED td { color: #00A884; background: #f0fbf8; }
+  .data-table tr.status-PAID      td { color: #E09400; background: #fffbf0; }
+  .data-table tr.status-INSIDE    td { color: var(--accent); background: #f0f4ff; }
+  .data-table tr.status-UNPAID    td { color: var(--danger); background: #fff0f0; }
+  .table-wrap { overflow-y: auto; max-height: 340px; border-radius: 8px; border: 1px solid var(--border); }
+
+  /* ── Status Badge ── */
+  .sbadge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .sbadge.INSIDE    { background: var(--accent-light); color: var(--accent); }
+  .sbadge.PAID      { background: var(--warning-bg);   color: var(--warning); }
+  .sbadge.COMPLETED { background: var(--success-bg);   color: var(--success); }
+  .sbadge.UNPAID    { background: var(--danger-bg);    color: var(--danger); }
+
+  /* ── Stat Cards ── */
+  .stat-row { display: flex; gap: 12px; margin-bottom: 12px; }
+  .stat-card {
+    flex: 1;
+    border-radius: 10px;
+    padding: 16px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .stat-top  { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .stat-icon { font-size: 20px; }
+  .stat-lbl  { font-size: 12px; font-weight: 700; }
+  .stat-val  { font-size: 28px; font-weight: 700; }
+  .stat-unit { font-size: 13px; margin-left: 4px; }
+
+  /* ── Payment method radio ── */
+  .method-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s;
+    margin-bottom: 4px;
+  }
+  .method-row:hover { background: var(--card); }
+  .method-row input[type=radio] { accent-color: var(--accent); width:16px; height:16px; cursor:pointer; }
+  .method-row label { cursor: pointer; font-size: 13px; }
+
+  /* ── QR mockup ── */
+  .qr-wrap { text-align: center; padding: 8px 0; }
+  .qr-canvas { border: 2px solid var(--border); border-radius: 8px; }
+
+  /* ── Info bar ── */
+  .info-bar {
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    margin-bottom: 10px;
+  }
+  .info-bar.warning { background: var(--warning-bg); color: var(--text-dim); }
+  .info-bar.accent  { background: var(--accent-light); color: var(--accent); }
+
+  /* ── Login overlay ── */
+  .login-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 120px);
+    flex: 1;
+  }
+  .login-card {
+    background: var(--secondary);
+    border-radius: 16px;
+    padding: 48px;
+    box-shadow: 0 8px 32px rgba(75,123,236,.15);
+    width: 360px;
+    text-align: center;
+  }
+  .login-icon { font-size: 44px; margin-bottom: 12px; }
+  .login-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .login-sub   { font-size: 12px; color: var(--text-dim); margin-bottom: 24px; }
+  .login-divider { border: none; border-top: 1px solid var(--border); margin: 0 0 20px; }
+
+  /* ── Countdown ── */
+  .countdown {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 8px;
+    text-align: center;
+    min-height: 36px;
+  }
+
+  /* ── Chart canvas ── */
+  #chartCanvas { border-radius: 8px; background: var(--card); }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--secondary);
+    border-radius: 10px 10px 0 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    flex-wrap: wrap;
+  }
+  .toolbar label { font-size: 12px; color: var(--text-dim); }
+  .toolbar input[type=text], .toolbar select {
+    width: auto;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  /* ── Alert ── */
+  .alert {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 14px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 6px 24px rgba(0,0,0,.15);
+    z-index: 1000;
+    max-width: 340px;
+    line-height: 1.5;
+    display: none;
+    animation: slideIn .3s ease;
+  }
+  @keyframes slideIn { from { transform: translateX(120%); opacity:0; } to { transform: none; opacity:1; } }
+  .alert.success { background: var(--success-bg); color: var(--success); border-left: 4px solid var(--success); }
+  .alert.error   { background: var(--danger-bg);  color: var(--danger);  border-left: 4px solid var(--danger); }
+  .alert.warning { background: var(--warning-bg); color: #c97a00;        border-left: 4px solid var(--warning); }
+  .alert.info    { background: var(--accent-light);color: var(--accent); border-left: 4px solid var(--accent); }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Column layout helpers ── */
+  .col-left  { width: 300px; flex-shrink: 0; }
+  .col-right { flex: 1; min-width: 0; }
+  .col-right-sm { width: 280px; flex-shrink: 0; }
+
+  /* Cash & APC panels */
+  .pay-panel { display: none; }
+  .pay-panel.active { display: block; }
+  .change-lbl { font-size: 14px; font-weight: 700; color: var(--success); padding: 6px 0; min-height: 28px; }
+
+  /* Admin body */
+  .admin-body { display: flex; gap: 12px; }
+  .admin-left { flex: 1; min-width: 0; }
+  .admin-right { width: 280px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- ── Alert Toast ── -->
+<div class="alert" id="alertBox"></div>
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">🅿</div>
+    <div>
+      <div class="header-title">CityONE Megamall</div>
+      <div class="header-sub">Smart Parking System &nbsp;·&nbsp; 智能停车收费管理系统</div>
+    </div>
+  </div>
+  <div class="header-clock" id="clockLbl"></div>
+</div>
+
+<!-- ── Tab Bar ── -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('entry')">🚗 入口闸门</button>
+  <button class="tab-btn"       onclick="showTab('payment')">💳 缴费</button>
+  <button class="tab-btn"       onclick="showTab('exit')">🚪 出口闸门</button>
+  <button class="tab-btn"       onclick="showTab('admin')">📊 管理员控制台</button>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 1 — 入口闸门
+════════════════════════════════════════ -->
+<div class="tab-content active" id="tab-entry">
+  <div class="col-left">
+
+    <!-- 入场登记 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🚗</span><span class="card-title">车辆入场登记</span></div>
+      <div class="card-body">
+        <div class="field">
+          <label class="field-label">车牌号码</label>
+          <input type="text" id="entryPlate" placeholder="例：QDD1670" maxlength="10">
+        </div>
+        <div class="field">
+          <label class="field-label">车辆类型</label>
+          <select id="entryVtype">
+            <option value="轿车">轿车</option>
+            <option value="摩托车">摩托车</option>
+          </select>
+        </div>
+        <button class="btn btn-success" onclick="doEntry()">✅ 确认入场</button>
+      </div>
+    </div>
+
+    <!-- 闸门状态 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🔴</span><span class="card-title">入口闸门状态</span></div>
+      <div class="card-body">
+        <div class="barrier closed" id="entryBarrier">● 已关闭&nbsp;&nbsp;CLOSED</div>
+      </div>
+    </div>
+
+    <!-- 收费标准 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">📋</span><span class="card-title">收费标准一览</span></div>
+      <div class="card-body" style="padding-top:8px">
+        <div class="fee-table">
+          <div class="fee-row"><span class="fee-label">首 15 分钟</span><span class="fee-badge" style="background:var(--success-bg);color:var(--success)">免  费</span></div>
+          <div class="fee-row"><span class="fee-label">工作日（一～五）</span><span class="fee-badge" style="background:var(--accent-light);color:var(--accent)">RM 2.00</span></div>
+          <div class="fee-row"><span class="fee-label">周末/公假 · 轿车</span><span class="fee-badge" style="background:var(--accent-light);color:var(--accent)">RM 2.00</span></div>
+          <div class="fee-row"><span class="fee-label">周末/公假 · 摩托</span><span class="fee-badge" style="background:var(--warning-bg);color:var(--warning)">RM 1.00</span></div>
+          <div class="fee-row"><span class="fee-label">每日最高上限</span><span class="fee-badge" style="background:var(--danger-bg);color:var(--danger)">RM 5.00</span></div>
+          <div class="fee-row"><span class="fee-label">缴费后出场时限</span><span class="fee-badge" style="background:var(--warning-bg);color:var(--warning)">30 分钟</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <!-- 最近入场记录 -->
+    <div class="card" style="height:calc(100vh - 140px);display:flex;flex-direction:column">
+      <div class="card-header"><span class="card-icon">📋</span><span class="card-title">最近入场记录</span></div>
+      <div style="flex:1;overflow:hidden;padding:10px 14px">
+        <div class="table-wrap" style="max-height:100%">
+          <table class="data-table" id="entryTable">
+            <thead><tr><th>车牌号码</th><th>车辆类型</th><th>入场时间</th><th>状态</th></tr></thead>
+            <tbody id="entryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 2 — 缴费
+════════════════════════════════════════ -->
+<div class="tab-content" id="tab-payment">
+  <div class="col-left">
+
+    <!-- 费用计算 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🔍</span><span class="card-title">停车费用计算</span></div>
+      <div class="card-body">
+        <div class="field">
+          <label class="field-label">输入车牌号码</label>
+          <input type="text" id="payPlate" placeholder="例：QDD1670" maxlength="10">
+        </div>
+        <button class="btn btn-primary" onclick="doCalcFee()" style="margin-bottom:10px">🔍 计算停车费用</button>
+        <div class="mono-box" id="feeBox">（在此显示费用明细）</div>
+      </div>
+    </div>
+
+    <!-- 付款方式 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">💰</span><span class="card-title">选择付款方式</span></div>
+      <div class="card-body">
+        <div class="method-row" onclick="setMethod('现金')">
+          <input type="radio" name="payMethod" id="m1" value="现金" checked>
+          <label for="m1">💵 现金</label>
+        </div>
+        <div class="method-row" onclick="setMethod('电子钱包')">
+          <input type="radio" name="payMethod" id="m2" value="电子钱包">
+          <label for="m2">📱 电子钱包（Sarawak Pay / TnG）</label>
+        </div>
+        <div class="method-row" onclick="setMethod('APC自动扣费')">
+          <input type="radio" name="payMethod" id="m3" value="APC自动扣费">
+          <label for="m3">🚗 APC 自动扣费（已注册车牌）</label>
+        </div>
+
+        <!-- 现金面板 -->
+        <div class="pay-panel active" id="panelCash">
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+            <label class="field-label" style="margin:0;white-space:nowrap">投入现金 (RM)：</label>
+            <input type="text" id="cashInput" style="width:100px" placeholder="0.00" oninput="calcChange()">
+          </div>
+          <div class="change-lbl" id="changeLbl"></div>
+        </div>
+
+        <!-- 电子钱包面板 -->
+        <div class="pay-panel" id="panelEwallet">
+          <div class="qr-wrap">
+            <canvas id="qrCanvas" class="qr-canvas" width="140" height="140"></canvas>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:6px">Sarawak Pay / Touch n Go</div>
+            <button class="btn btn-success btn-sm" style="margin:8px auto 0;display:block;width:auto;padding:6px 20px" onclick="confirmPayment()">✅ 扫描完成</button>
+          </div>
+        </div>
+
+        <!-- APC面板 -->
+        <div class="pay-panel" id="panelApc">
+          <div class="info-bar accent" style="margin-top:8px">
+            <strong>🚗 APC 自动扣费</strong><br>
+            <span style="font-size:11px">系统将通过已注册车牌自动扣除停车费</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="confirmPayment()" style="margin-bottom:6px">✅ 确认付款</button>
+    <div class="countdown" id="countdownLbl"></div>
+  </div>
+
+  <div class="col-right">
+    <!-- 收据 -->
+    <div class="card" style="height:calc(100vh - 140px);display:flex;flex-direction:column">
+      <div class="card-header"><span class="card-icon">🧾</span><span class="card-title">停车收据</span></div>
+      <div style="flex:1;overflow:auto;padding:14px">
+        <div class="mono-box" id="receiptBox" style="min-height:200px">（缴费成功后在此显示收据）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 3 — 出口闸门
+════════════════════════════════════════ -->
+<div class="tab-content" id="tab-exit">
+  <div class="col-left">
+
+    <!-- 出场表单 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🚪</span><span class="card-title">车辆出场</span></div>
+      <div class="card-body">
+        <div class="field">
+          <label class="field-label">车牌号码</label>
+          <input type="text" id="exitPlate" placeholder="例：QDD1670" maxlength="10">
+        </div>
+        <button class="btn btn-success" onclick="doExit()">🚪 车辆出场</button>
+      </div>
+    </div>
+
+    <!-- 出口闸门状态 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">🔴</span><span class="card-title">出口闸门状态</span></div>
+      <div class="card-body">
+        <div class="barrier closed" id="exitBarrier">● 已关闭&nbsp;&nbsp;CLOSED</div>
+      </div>
+    </div>
+
+    <!-- 无法识别车牌 -->
+    <div class="card">
+      <div class="card-header"><span class="card-icon">❓</span><span class="card-title">无法识别车牌处理</span></div>
+      <div class="card-body">
+        <div class="info-bar warning">若摄像头无法识别车牌，请选择以下处理方式：</div>
+        <button class="btn btn-primary" style="margin-bottom:6px" onclick="manualPlate()">✏️ 手动输入车牌号码</button>
+        <button class="btn btn-card" onclick="callAssist()">📞 致电管理人员 082-XXX-XXXX</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <!-- 出场状态 -->
+    <div class="card" style="height:calc(100vh - 140px);display:flex;flex-direction:column">
+      <div class="card-header"><span class="card-icon">📊</span><span class="card-title">出场状态</span></div>
+      <div style="flex:1;overflow:auto;padding:14px">
+        <div class="mono-box" id="exitStatus" style="min-height:200px;font-size:13px;font-family:'Noto Sans SC',sans-serif;white-space:pre-wrap">（出场结果将在此显示）</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     TAB 4 — 管理员控制台
+════════════════════════════════════════ -->
+<div class="tab-content" id="tab-admin">
+
+  <!-- 登录画面 -->
+  <div class="login-wrap" id="adminLoginWrap">
+    <div class="login-card">
+      <div class="login-icon">🔐</div>
+      <div class="login-title">管理员登录</div>
+      <div class="login-sub">Administrator Login</div>
+      <hr class="login-divider">
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:10px">请输入管理员密码</p>
+      <div class="field">
+        <input type="password" id="adminPw" placeholder="密码" onkeydown="if(event.key==='Enter')adminLogin()">
+      </div>
+      <button class="btn btn-primary" onclick="adminLogin()">🔓 登录</button>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:14px">默认密码：admin123</p>
+    </div>
+  </div>
+
+  <!-- 管理内容 -->
+  <div id="adminContent" style="display:none;flex:1;flex-direction:column;width:100%">
+
+    <!-- 统计卡片 -->
+    <div class="stat-row" id="statRow"></div>
+
+    <!-- 主内容 -->
+    <div class="admin-body">
+      <div class="admin-left">
+        <div class="toolbar">
+          <label>🔍 车牌：</label>
+          <input type="text" id="adminSearch" placeholder="搜索车牌" style="width:120px" oninput="refreshAdminTable()">
+          <label>筛选：</label>
+          <select id="adminFilter" onchange="refreshAdminTable()" style="width:90px">
+            <option value="全部">全部</option>
+            <option value="今日">今日</option>
+            <option value="本周">本周</option>
+            <option value="未缴费">未缴费</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="refreshAdminTable()">🔄 刷新</button>
+          <button class="btn btn-success btn-sm" onclick="exportCSV()">📥 导出 CSV</button>
+        </div>
+        <div class="table-wrap" style="border-radius:0 0 10px 10px;max-height:320px">
+          <table class="data-table" id="adminTable">
+            <thead><tr>
+              <th>车牌</th><th>车型</th><th>入场时间</th><th>出场时间</th>
+              <th>时长(分)</th><th>费用</th><th>付款方式</th><th>状态</th>
+            </tr></thead>
+            <tbody id="adminTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-right">
+        <!-- 图表 -->
+        <div class="card">
+          <div class="card-header"><span class="card-icon">📈</span><span class="card-title">收入统计图表</span></div>
+          <div class="card-body">
+            <div style="display:flex;gap:16px;margin-bottom:8px">
+              <label style="font-size:12px;cursor:pointer"><input type="radio" name="chartPeriod" value="今日" checked onchange="drawChart()"> 今日</label>
+              <label style="font-size:12px;cursor:pointer"><input type="radio" name="chartPeriod" value="最近7天" onchange="drawChart()"> 最近7天</label>
+            </div>
+            <canvas id="chartCanvas" width="240" height="160"></canvas>
+          </div>
+        </div>
+
+        <!-- 手动开闸 -->
+        <div class="card">
+          <div class="card-header"><span class="card-icon">🔧</span><span class="card-title">管理员手动开闸</span></div>
+          <div class="card-body">
+            <div class="field">
+              <label class="field-label">车牌号码</label>
+              <input type="text" id="overridePlate" placeholder="车牌号码">
+            </div>
+            <div class="field">
+              <label class="field-label">开闸原因</label>
+              <select id="overrideReason">
+                <option>车牌无法识别</option>
+                <option>系统故障</option>
+                <option>VIP访客</option>
+                <option>紧急情况</option>
+              </select>
+            </div>
+            <div class="info-bar warning" style="margin-bottom:8px;font-size:11px">⚠️ 此操作将被记录至系统日志</div>
+            <button class="btn btn-danger" onclick="forceBarrier()">🔓 强制开闸</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════ -->
+<script>
+// ══════════════════════════════════════════
+//  IN-MEMORY DATABASE  ←  改用 localStorage 持久化储存
+// ══════════════════════════════════════════
+let records = JSON.parse(localStorage.getItem('parkingRecords') || '[]');
+let nextId  = parseInt(localStorage.getItem('parkingNextId')   || '1');
+let overrideLogs = [];
+
+// ── 保存数据至 localStorage ──
+function saveData() {
+  localStorage.setItem('parkingRecords', JSON.stringify(records));
+  localStorage.setItem('parkingNextId',  String(nextId));
+}
+
+// Malaysia time helpers (UTC+8)
+function nowMYT() {
+  return new Date(new Date().toLocaleString('en-US', {timeZone:'Asia/Kuala_Lumpur'}));
+}
+function fmtDT(d) {
+  if (!d) return '-';
+  const dt = new Date(d);
+  return dt.toLocaleString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'}).replace('T',' ').substring(0,19);
+}
+function todayStr() {
+  return nowMYT().toISOString().split('T')[0];
+}
+function dateStr(d) {
+  return new Date(d).toISOString().split('T')[0];
+}
+
+// ══════════════════════════════════════════
+//  FEE CALCULATOR
+// ══════════════════════════════════════════
+const GRACE_MIN    = 15;
+const WEEKDAY_RATE = 2.00;
+const WE_CAR_RATE  = 2.00;
+const WE_MOTO_RATE = 1.00;
+const DAILY_MAX    = 5.00;
+const EXIT_GRACE   = 30;
+
+const PH = new Set([
+  '2025-01-01','2025-01-29','2025-01-30','2025-02-01','2025-04-18',
+  '2025-05-01','2025-05-31','2025-06-02','2025-08-31','2025-09-16',
+  '2025-10-20','2025-12-25','2026-01-01','2026-01-29','2026-01-30',
+  '2026-02-01','2026-03-09','2026-04-17','2026-05-01','2026-05-14',
+  '2026-05-15','2026-06-01','2026-08-31','2026-09-16','2026-11-10',
+  '2026-12-25',
+]);
+
+function isWeekendOrHoliday(dt) {
+  const d = new Date(dt);
+  return d.getDay() === 0 || d.getDay() === 6 || PH.has(dateStr(dt));
+}
+
+function calcFee(entryTime, exitTime, vtype) {
+  const dur    = (new Date(exitTime) - new Date(entryTime)) / 60000;
+  const total  = Math.max(0, Math.floor(dur));
+  const h      = Math.floor(total / 60);
+  const m      = total % 60;
+  const isWE   = isWeekendOrHoliday(entryTime);
+  const dayType= isWE ? '周末 / 公共假日' : '工作日（星期一至五）';
+
+  let fee = 0, baseRate = 0;
+  if (total > GRACE_MIN) {
+    if (isWE && vtype === '摩托车') baseRate = WE_MOTO_RATE;
+    else if (isWE)                  baseRate = WE_CAR_RATE;
+    else                             baseRate = WEEKDAY_RATE;
+    fee = baseRate;
+  }
+  fee = Math.min(fee, DAILY_MAX);
+  return { total, h, m, dayType, isWE, baseRate, fee: Math.round(fee*100)/100 };
+}
+
+// ══════════════════════════════════════════
+//  SEED SAMPLE DATA  ←  只在第一次运行（localStorage 为空）时执行
+// ══════════════════════════════════════════
+function seedData() {
+  const now   = nowMYT();
+  const today = now.toISOString().split('T')[0];
+  const yday  = new Date(now - 86400000).toISOString().split('T')[0];
+
+  function ts(d, h, m) {
+    return new Date(`${d}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00+08:00`).toISOString();
+  }
+
+  const samples = [
+    { plate:'QDD1670', vtype:'轿车',  entry:ts(today,9,15),  exit:null,           dur:null, fee:null, paid:null, method:null,         payTime:null,          status:'INSIDE',    note:'' },
+    { plate:'QSR3688', vtype:'轿车',  entry:ts(today,8,0),   exit:ts(today,10,30),dur:150,  fee:2.00, paid:2.00, method:'现金',         payTime:ts(today,10,28),status:'COMPLETED', note:'' },
+    { plate:'QAK822',  vtype:'摩托车',entry:ts(today,10,0),  exit:null,           dur:null, fee:null, paid:null, method:null,         payTime:null,          status:'INSIDE',    note:'' },
+    { plate:'QBE5678', vtype:'轿车',  entry:ts(today,7,30),  exit:ts(today,12,0), dur:270,  fee:2.00, paid:2.00, method:'电子钱包',    payTime:ts(today,11,55),status:'COMPLETED', note:'' },
+    { plate:'QBJ9012', vtype:'轿车',  entry:ts(today,11,45), exit:null,           dur:null, fee:null, paid:null, method:null,         payTime:null,          status:'INSIDE',    note:'' },
+    { plate:'WXY1234', vtype:'轿车',  entry:ts(today,6,0),   exit:ts(today,11,0), dur:300,  fee:2.00, paid:null, method:null,         payTime:null,          status:'UNPAID',    note:'已离场未缴费' },
+    { plate:'QDD2828', vtype:'摩托车',entry:ts(yday,14,0),   exit:ts(yday,16,30), dur:150,  fee:2.00, paid:2.00, method:'APC自动扣费', payTime:ts(yday,16,25), status:'COMPLETED', note:'' },
+    { plate:'QSR1122', vtype:'轿车',  entry:ts(yday,10,0),   exit:ts(yday,10,10), dur:10,   fee:0.00, paid:0.00, method:'现金',         payTime:ts(yday,10,9),  status:'COMPLETED', note:'免费时段' },
+    { plate:'QAK3344', vtype:'轿车',  entry:ts(yday,9,0),    exit:ts(yday,13,0),  dur:240,  fee:2.00, paid:2.00, method:'电子钱包',    payTime:ts(yday,12,58), status:'COMPLETED', note:'' },
+    { plate:'QBE7788', vtype:'摩托车',entry:ts(today,13,0),  exit:null,           dur:null, fee:null, paid:null, method:null,         payTime:null,          status:'INSIDE',    note:'' },
+  ];
+  samples.forEach(s => {
+    records.push({ id: nextId++, plate:s.plate, vtype:s.vtype, entry:s.entry,
+      exit:s.exit, dur:s.dur, fee:s.fee, paid:s.paid, method:s.method,
+      payTime:s.payTime, status:s.status, note:s.note });
+  });
+}
+
+// ══════════════════════════════════════════
+//  DB HELPERS
+// ══════════════════════════════════════════
+function getActive(plate) {
+  return records.find(r => r.plate === plate && ['INSIDE','PAID','UNPAID'].includes(r.status));
+}
+function getInsideRecord(plate) {
+  return records.find(r => r.plate === plate && r.status === 'INSIDE');
+}
+function getAllRecords(filter='全部', search='') {
+  let res = [...records];
+  const today    = todayStr();
+  const weekAgo  = new Date(nowMYT() - 7*86400000).toISOString().split('T')[0];
+  if (search) res = res.filter(r => r.plate.includes(search.toUpperCase()));
+  if (filter === '今日')  res = res.filter(r => dateStr(r.entry) === today);
+  if (filter === '本周')  res = res.filter(r => dateStr(r.entry) >= weekAgo);
+  if (filter === '未缴费') res = res.filter(r => ['INSIDE','UNPAID'].includes(r.status));
+  return res.sort((a,b) => new Date(b.entry) - new Date(a.entry));
+}
+
+function getTodayStats() {
+  const today = todayStr();
+  const inside  = records.filter(r => r.status === 'INSIDE').length;
+  const total   = records.filter(r => dateStr(r.entry) === today).length;
+  const revenue = records.filter(r => dateStr(r.entry) === today && r.status === 'COMPLETED')
+                         .reduce((s,r) => s + (r.fee||0), 0);
+  return { inside, total, revenue };
+}
+
+function getChartData(period) {
+  const today   = todayStr();
+  const weekAgo = new Date(nowMYT() - 7*86400000).toISOString().split('T')[0];
+  const done = records.filter(r => r.status === 'COMPLETED' && r.payTime);
+  const data = {};
+  if (period === '今日') {
+    done.filter(r => dateStr(r.payTime) === today).forEach(r => {
+      const h = new Date(r.payTime).toLocaleString('en-US',{hour:'2-digit',hour12:false,timeZone:'Asia/Kuala_Lumpur'}).split(' ')[0].replace('24','00');
+      data[h] = (data[h]||0) + (r.fee||0);
+    });
+  } else {
+    done.filter(r => dateStr(r.payTime) >= weekAgo).forEach(r => {
+      const d = new Date(r.payTime).toLocaleDateString('sv-SE',{timeZone:'Asia/Kuala_Lumpur'});
+      data[d] = (data[d]||0) + (r.fee||0);
+    });
+  }
+  return data;
+}
+
+// ══════════════════════════════════════════
+//  CLOCK
+// ══════════════════════════════════════════
+function tickClock() {
+  const now = nowMYT();
+  document.getElementById('clockLbl').textContent =
+    '🕐  ' + now.toLocaleString('sv-SE').replace('T',' ') + '  MYT';
+}
+setInterval(tickClock, 1000); tickClock();
+
+// ══════════════════════════════════════════
+//  TAB SWITCHING
+// ══════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    b.classList.toggle('active', ['entry','payment','exit','admin'][i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  const t = document.getElementById('tab-' + name);
+  if (t) {
+    t.classList.add('active');
+    if (name === 'admin') refreshAdminStats();
+    if (name === 'entry') refreshEntryList();
+  }
+}
+
+// ══════════════════════════════════════════
+//  ALERT TOAST
+// ══════════════════════════════════════════
+let alertTimer;
+function showAlert(msg, type='info') {
+  const el = document.getElementById('alertBox');
+  el.className = 'alert ' + type;
+  el.innerHTML = msg.replace(/\n/g,'<br>');
+  el.style.display = 'block';
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+// ══════════════════════════════════════════
+//  VALIDATE PLATE
+// ══════════════════════════════════════════
+function validatePlate(raw) {
+  const plate = raw.trim().toUpperCase();
+  if (!plate) return [false, '请输入车牌号码！'];
+  if (!/^[A-Z0-9]{3,10}$/.test(plate)) return [false, '车牌格式无效！\n（须为 3–10 位英文字母或数字）'];
+  return [true, plate];
+}
+
+// ══════════════════════════════════════════
+//  BARRIER FLASH
+// ══════════════════════════════════════════
+function flashBarrier(id) {
+  const el = document.getElementById(id);
+  el.className = 'barrier open';
+  el.textContent = '● 已开启  OPEN';
+  setTimeout(() => {
+    el.className = 'barrier closed';
+    el.textContent = '● 已关闭  CLOSED';
+  }, 3000);
+}
+
+// ══════════════════════════════════════════
+//  ENTRY
+// ══════════════════════════════════════════
+function doEntry() {
+  const [ok, plate] = validatePlate(document.getElementById('entryPlate').value);
+  if (!ok) { showAlert(plate, 'error'); return; }
+  const vtype = document.getElementById('entryVtype').value;
+  const exist = records.find(r => r.plate === plate && r.status === 'INSIDE');
+  if (exist) { showAlert('该车牌已在停车场内，无法重复入场！', 'error'); return; }
+  const entryTime = nowMYT().toISOString();
+  records.push({ id: nextId++, plate, vtype, entry: entryTime, exit: null,
+    dur: null, fee: null, paid: null, method: null, payTime: null,
+    status: 'INSIDE', note: '' });
+  saveData(); // ← 保存至 localStorage
+  showAlert(`欢迎光临 CityONE Megamall！\n\n车牌：${plate}\n车型：${vtype}\n入场：${fmtDT(entryTime)}\n\n🎉 首 15 分钟免费停车！`, 'success');
+  flashBarrier('entryBarrier');
+  document.getElementById('entryPlate').value = '';
+  refreshEntryList();
+}
+
+function refreshEntryList() {
+  const tbody = document.getElementById('entryTbody');
+  const statusMap = { INSIDE:'🔵 在场', PAID:'🟡 已缴费', COMPLETED:'🟢 已完成', UNPAID:'🔴 未缴费' };
+  tbody.innerHTML = getAllRecords().slice(0,30).map(r => `
+    <tr class="status-${r.status}">
+      <td>${r.plate}</td>
+      <td>${r.vtype||'-'}</td>
+      <td>${fmtDT(r.entry)}</td>
+      <td><span class="sbadge ${r.status}">${statusMap[r.status]||r.status}</span></td>
+    </tr>`).join('');
+}
+
+// ══════════════════════════════════════════
+//  PAYMENT
+// ══════════════════════════════════════════
+let currentFeeCtx = null;
+let countdownTimer = null;
+
+function setMethod(m) {
+  document.querySelectorAll('input[name=payMethod]').forEach(r => r.checked = r.value === m);
+  document.getElementById('panelCash').classList.toggle('active', m === '现金');
+  document.getElementById('panelEwallet').classList.toggle('active', m === '电子钱包');
+  document.getElementById('panelApc').classList.toggle('active', m === 'APC自动扣费');
+}
+document.querySelectorAll('input[name=payMethod]').forEach(r =>
+  r.addEventListener('change', () => setMethod(r.value)));
+
+function calcChange() {
+  if (!currentFeeCtx) return;
+  const cash = parseFloat(document.getElementById('cashInput').value)||0;
+  const fee  = currentFeeCtx.fi.fee;
+  const el   = document.getElementById('changeLbl');
+  if (cash >= fee) el.textContent = `找零：RM ${(cash - fee).toFixed(2)}`;
+  else if (cash > 0) el.textContent = `⚠ 现金不足 RM ${(fee - cash).toFixed(2)}`;
+  else el.textContent = '';
+}
+
+function doCalcFee() {
+  const [ok, plate] = validatePlate(document.getElementById('payPlate').value);
+  if (!ok) { showAlert(plate, 'error'); return; }
+  const rec = getActive(plate);
+  if (!rec) { showAlert(`找不到车牌 ${plate} 的入场记录。\n如车牌无法识别，请前往出口闸门处理。`, 'error'); return; }
+  const exitDt = nowMYT().toISOString();
+  const fi     = calcFee(rec.entry, exitDt, rec.vtype||'轿车');
+  currentFeeCtx = { rec, fi, exitDt };
+
+  const freeNote = fi.total <= 15 ? '（首 15 分钟免费时段）' : '';
+  document.getElementById('feeBox').textContent =
+`══════════════════════════════
+   CityONE Megamall  停车费用明细
+══════════════════════════════
+车牌号码  ：${plate}
+车辆类型  ：${rec.vtype||'-'}
+入场时间  ：${fmtDT(rec.entry)}
+计算时间  ：${fmtDT(exitDt)}
+停车时长  ：${fi.h} 时 ${fi.m} 分
+日期类型  ：${fi.dayType}
+──────────────────────────────
+基本费率  ：RM ${fi.baseRate.toFixed(2)}
+${freeNote}
+──────────────────────────────
+应缴总额  ：RM ${fi.fee.toFixed(2)}
+══════════════════════════════`;
+}
+
+function confirmPayment() {
+  if (!currentFeeCtx) { showAlert('请先点击「计算停车费用」！', 'warning'); return; }
+  const { rec, fi } = currentFeeCtx;
+  const fee    = fi.fee;
+  const method = document.querySelector('input[name=payMethod]:checked').value;
+  let amountPaid = fee;
+
+  if (method === '现金') {
+    const cash = parseFloat(document.getElementById('cashInput').value)||0;
+    if (cash < fee) { showAlert(`现金金额不足！\n应缴：RM ${fee.toFixed(2)}\n输入：RM ${cash.toFixed(2)}`, 'error'); return; }
+    amountPaid = cash;
+  } else if (method === 'APC自动扣费') {
+    showAlert(`已通过注册车牌自动扣除 RM ${fee.toFixed(2)}\n车牌：${rec.plate}`, 'info');
+  }
+
+  const payTime = nowMYT().toISOString();
+  rec.fee = fee; rec.paid = amountPaid; rec.method = method;
+  rec.payTime = payTime; rec.status = 'PAID';
+  saveData(); // ← 保存至 localStorage
+
+  const changeLine = (method === '现金' && amountPaid > fee)
+    ? `找  零      ：RM ${(amountPaid - fee).toFixed(2)}\n` : '';
+
+  document.getElementById('receiptBox').textContent =
+`══════════════════════════════
+     CityONE Megamall  停车收据
+══════════════════════════════
+收据时间  ：${fmtDT(payTime)}
+车牌号码  ：${rec.plate}
+车辆类型  ：${rec.vtype||'-'}
+停车时长  ：${fi.h} 时 ${fi.m} 分
+──────────────────────────────
+应缴金额  ：RM ${fee.toFixed(2)}
+付款方式  ：${method}
+实付金额  ：RM ${amountPaid.toFixed(2)}
+${changeLine}══════════════════════════════
+⚠️  请在 30 分钟内驶出停车场！
+     感谢您光临 CityONE Megamall！
+══════════════════════════════`;
+
+  showAlert(`缴费完成！\n\n车牌：${rec.plate}\n应缴：RM ${fee.toFixed(2)}\n付款方式：${method}\n\n⚠ 请在 30 分钟内出场！`, 'success');
+  startCountdown(EXIT_GRACE * 60);
+  currentFeeCtx = null;
+  document.getElementById('cashInput').value = '';
+  document.getElementById('changeLbl').textContent = '';
+  refreshEntryList();
+}
+
+function startCountdown(seconds) {
+  if (countdownTimer) clearInterval(countdownTimer);
+  const el = document.getElementById('countdownLbl');
+  let rem = seconds;
+  function tick() {
+    if (rem <= 0) {
+      el.style.color = 'var(--danger)';
+      el.textContent = '⚠️ 出场宽限时间已过，请重新缴费！';
+      clearInterval(countdownTimer);
+      return;
+    }
+    const m = Math.floor(rem/60), s = rem%60;
+    el.style.color = rem > 300 ? 'var(--warning)' : 'var(--danger)';
+    el.textContent = `⏱️ 出场倒计时：${String(m).padStart(2,'0')} 分 ${String(s).padStart(2,'0')} 秒`;
+    rem--;
+  }
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+// ══════════════════════════════════════════
+//  EXIT
+// ══════════════════════════════════════════
+function doExit() {
+  const [ok, plate] = validatePlate(document.getElementById('exitPlate').value);
+  if (!ok) { showAlert(plate, 'error'); return; }
+  const now = nowMYT().toISOString();
+  const el  = document.getElementById('exitStatus');
+
+  const rec = records.find(r => r.plate === plate && ['INSIDE','PAID','UNPAID'].includes(r.status));
+  if (!rec) {
+    el.textContent = `❓ 找不到车牌 ${plate} 的停车记录\n\n请使用下方「无法识别车牌」功能处理。`;
+    showAlert(`找不到车牌 ${plate} 的入场记录！`, 'error'); return;
+  }
+
+  if (rec.status === 'INSIDE') {
+    const dur = (new Date(now) - new Date(rec.entry)) / 60000;
+    if (dur <= GRACE_MIN) {
+      rec.exit = now; rec.dur = 0; rec.fee = 0; rec.paid = 0;
+      rec.method = '免费时段'; rec.status = 'COMPLETED';
+      saveData(); // ← 保存至 localStorage
+      flashBarrier('exitBarrier');
+      el.textContent = `✅ 出场放行（免费时段）\n\n车牌：${plate}\n入场：${fmtDT(rec.entry)}\n出场：${fmtDT(now)}\n\n免费时段出场（首15分钟免费）✓`;
+      showAlert(`🎉 ${plate} 免费出场！感谢光临 CityONE Megamall！`, 'success');
+    } else {
+      const fi = calcFee(rec.entry, now, rec.vtype||'轿车');
+      el.textContent = `❌ 未缴费 — 无法出场\n\n车牌：${plate}\n应缴金额：RM ${fi.fee.toFixed(2)}\n\n请前往缴费机或使用 Pay & Go App 完成缴费。`;
+      showAlert(`车牌 ${plate} 尚未缴费！\n应缴：RM ${fi.fee.toFixed(2)}\n请先缴费再出场。`, 'error');
+    }
+    refreshEntryList(); return;
+  }
+
+  if (rec.status === 'PAID') {
+    const minsSincePay = (new Date(now) - new Date(rec.payTime)) / 60000;
+    if (minsSincePay > EXIT_GRACE) {
+      rec.status = 'INSIDE'; rec.method = null; rec.payTime = null; rec.fee = null; rec.paid = null;
+      saveData(); // ← 保存至 localStorage
+      el.textContent = `⚠️ 出场宽限时间已过\n\n车牌：${plate}\n\n缴费后的 30 分钟宽限时间已超过，\n需要重新缴费方可出场。`;
+      showAlert(`${plate} 的出场宽限时间已过！\n请重新缴费后再出场。`, 'warning');
+    } else {
+      const durMin = Math.floor((new Date(now) - new Date(rec.entry)) / 60000);
+      rec.exit = now; rec.dur = durMin; rec.status = 'COMPLETED';
+      saveData(); // ← 保存至 localStorage
+      flashBarrier('exitBarrier');
+      el.textContent = `✅ 出场放行\n\n车牌：${plate}\n车型：${rec.vtype||'-'}\n入场：${fmtDT(rec.entry)}\n出场：${fmtDT(now)}\n\n已缴费用：RM ${rec.fee.toFixed(2)}\n付款方式：${rec.method}`;
+      showAlert(`闸门已开启！\n\n${plate} 出场成功！\n感谢光临 CityONE Megamall！`, 'success');
+    }
+    refreshEntryList(); return;
+  }
+
+  if (rec.status === 'UNPAID') {
+    const fi = calcFee(rec.entry, now, rec.vtype||'轿车');
+    el.textContent = `❌ 未缴费 — 无法出场\n\n车牌：${plate}\n应缴金额：RM ${fi.fee.toFixed(2)}\n\n请前往缴费机或使用 Pay & Go App 完成缴费。`;
+    showAlert(`车牌 ${plate} 尚未缴费！\n应缴：RM ${fi.fee.toFixed(2)}`, 'error');
+    refreshEntryList();
+  }
+}
+
+function manualPlate() {
+  const plate = prompt('请手动输入车牌号码：');
+  if (plate) {
+    document.getElementById('exitPlate').value = plate.toUpperCase().trim();
+    doExit();
+  }
+}
+
+function callAssist() {
+  showAlert('请按下对讲机按钮联系管理人员：\n\n🔔 CityONE Megamall 停车场热线\n📞 082-XXX-XXXX\n\n服务时间：每日 08:00 – 22:00', 'info');
+}
+
+// ══════════════════════════════════════════
+//  ADMIN
+// ══════════════════════════════════════════
+function adminLogin() {
+  if (document.getElementById('adminPw').value === 'admin123') {
+    document.getElementById('adminLoginWrap').style.display = 'none';
+    const content = document.getElementById('adminContent');
+    content.style.display = 'flex';
+    buildAdminContent();
+  } else {
+    showAlert('管理员密码不正确！', 'error');
+    document.getElementById('adminPw').value = '';
+  }
+}
+
+function buildAdminContent() {
+  buildStatRow();
+  refreshAdminStats();
+  refreshAdminTable();
+  drawChart();
+  drawQR();
+}
+
+function buildStatRow() {
+  const items = [
+    { key:'inside',  icon:'🚗', lbl:'当前在场', unit:'辆',  color:'var(--accent)',  bg:'var(--accent-light)' },
+    { key:'total',   icon:'📈', lbl:'今日入场', unit:'辆',  color:'var(--success)', bg:'var(--success-bg)' },
+    { key:'revenue', icon:'💰', lbl:'今日收入', unit:' RM', color:'var(--warning)', bg:'var(--warning-bg)' },
+  ];
+  document.getElementById('statRow').innerHTML = items.map(it => `
+    <div class="stat-card" style="background:${it.bg}">
+      <div class="stat-top"><span class="stat-icon">${it.icon}</span>
+        <span class="stat-lbl" style="color:${it.color}">${it.lbl}</span>
+      </div>
+      <div><span class="stat-val" id="stat-${it.key}" style="color:${it.color}">0</span>
+           <span class="stat-unit" style="color:${it.color}">${it.unit}</span>
+      </div>
+    </div>`).join('');
+}
+
+function refreshAdminStats() {
+  const s = getTodayStats();
+  const inside  = document.getElementById('stat-inside');
+  const total   = document.getElementById('stat-total');
+  const revenue = document.getElementById('stat-revenue');
+  if (inside)  inside.textContent  = s.inside;
+  if (total)   total.textContent   = s.total;
+  if (revenue) revenue.textContent = s.revenue.toFixed(2);
+  setTimeout(refreshAdminStats, 10000);
+}
+
+function refreshAdminTable() {
+  const search = (document.getElementById('adminSearch')||{}).value||'';
+  const filter = (document.getElementById('adminFilter')||{}).value||'全部';
+  const statusMap = { INSIDE:'🔵 在场', PAID:'🟡 已缴费', COMPLETED:'🟢 已完成', UNPAID:'🔴 未缴费' };
+  document.getElementById('adminTbody').innerHTML =
+    getAllRecords(filter, search).map(r => `
+      <tr class="status-${r.status}">
+        <td>${r.plate}</td>
+        <td>${r.vtype||'-'}</td>
+        <td>${fmtDT(r.entry)}</td>
+        <td>${fmtDT(r.exit)}</td>
+        <td>${r.dur ?? '-'}</td>
+        <td>${r.fee != null ? 'RM '+r.fee.toFixed(2) : '-'}</td>
+        <td>${r.method||'-'}</td>
+        <td><span class="sbadge ${r.status}">${statusMap[r.status]||r.status}</span></td>
+      </tr>`).join('');
+}
+
+function exportCSV() {
+  const filter = (document.getElementById('adminFilter')||{}).value||'全部';
+  const search = (document.getElementById('adminSearch')||{}).value||'';
+  const recs   = getAllRecords(filter, search);
+  if (!recs.length) { showAlert('没有可导出的记录！', 'warning'); return; }
+  const headers = ['ID','车牌','车型','入场时间','出场时间','时长(分)','费用','实付','付款方式','缴费时间','状态','备注'];
+  const rows = recs.map(r => [
+    r.id, r.plate, r.vtype, fmtDT(r.entry), fmtDT(r.exit),
+    r.dur??'', r.fee!=null?r.fee.toFixed(2):'', r.paid!=null?r.paid.toFixed(2):'',
+    r.method||'', fmtDT(r.payTime), r.status, r.note||''
+  ]);
+  const csv = [headers, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\ufeff'+csv], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `CityONE_停车记录_${todayStr()}.csv`;
+  a.click();
+  showAlert(`已成功导出 ${recs.length} 笔记录！`, 'success');
+}
+
+function forceBarrier() {
+  const [ok, plate] = validatePlate(document.getElementById('overridePlate').value);
+  if (!ok) { showAlert(plate, 'error'); return; }
+  const reason = document.getElementById('overrideReason').value;
+  if (!confirm(`确认强制开启闸门？\n\n车牌：${plate}\n原因：${reason}\n\n此操作将被记录至系统日志。`)) return;
+  overrideLogs.push({ plate, time: nowMYT().toISOString(), reason, note:`管理员强制开闸 — ${reason}` });
+  flashBarrier('exitBarrier');
+  showAlert(`已强制开启闸门\n车牌：${plate}\n原因：${reason}`, 'success');
+  document.getElementById('overridePlate').value = '';
+}
+
+// ══════════════════════════════════════════
+//  CHART (Canvas)
+// ══════════════════════════════════════════
+function drawChart() {
+  const canvas = document.getElementById('chartCanvas');
+  if (!canvas) return;
+  const ctx    = canvas.getContext('2d');
+  const period = (document.querySelector('input[name=chartPeriod]:checked')||{}).value || '今日';
+  const data   = getChartData(period);
+  const keys   = Object.keys(data).sort();
+  const vals   = keys.map(k => data[k]);
+  const maxV   = Math.max(...vals, 2);
+
+  const W = canvas.width, H = canvas.height;
+  const pad = { t:24, r:14, b:40, l:40 };
+  const bw  = keys.length > 0 ? Math.max(12, (W - pad.l - pad.r) / keys.length * 0.55) : 20;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#F5F8FF';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = '#DDE5F5';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (H - pad.t - pad.b) * (1 - i/4);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+    ctx.fillStyle = '#7B8DB0'; ctx.font = '10px JetBrains Mono, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('RM '+(maxV*i/4).toFixed(1), pad.l-4, y+4);
+  }
+
+  if (keys.length === 0) {
+    ctx.fillStyle = '#7B8DB0'; ctx.font = '13px Noto Sans SC, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillText('暂无数据', W/2, H/2);
+  } else {
+    const gap = (W - pad.l - pad.r) / keys.length;
+    keys.forEach((k, i) => {
+      const barH = ((vals[i]||0) / maxV) * (H - pad.t - pad.b);
+      const x    = pad.l + i * gap + (gap - bw) / 2;
+      const y    = H - pad.b - barH;
+      // bar
+      ctx.fillStyle = '#4B7BEC';
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(x, y, bw, barH, 4) : ctx.rect(x, y, bw, barH);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      // label
+      ctx.fillStyle = '#7B8DB0'; ctx.font = '9px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.save(); ctx.translate(x + bw/2, H - pad.b + 4);
+      ctx.rotate(keys.length > 6 ? -Math.PI/4 : 0);
+      ctx.fillText(k, 0, 10);
+      ctx.restore();
+    });
+  }
+
+  // Title
+  ctx.fillStyle = '#1A2340'; ctx.font = 'bold 11px Noto Sans SC, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${period} 收入统计`, W/2, 14);
+  // X axis label
+  ctx.fillStyle = '#7B8DB0'; ctx.font = '10px Noto Sans SC, sans-serif';
+  ctx.fillText(period === '今日' ? '时段（小时）' : '日期', W/2, H - 2);
+}
+
+// ══════════════════════════════════════════
+//  QR MOCKUP
+// ══════════════════════════════════════════
+function drawQR() {
+  const c = document.getElementById('qrCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,140,140);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,140,140);
+  // pseudo-random dots
+  const seed = [1,0,1,1,0,1,0,1,1,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1,0,1,1,0,1,0,
+                1,1,0,1,0,1,0,1,1,0,1,0,1,0,1,1,0,1,0,1,0,0,1,0,1,1,0,1,0,0,
+                1,0,1,1,0,0,1,0,1,1,0,1,0,1,1,0,0,1,0,1,1,0,1,0,0,1,0,0,1,0,
+                1,1,0,0,1,0,1,1,0,0,1,0,1,0,1,1,0,1,0,1,0,0,1,0,0,1,0,1,1,0,
+                0,1,0,1,0,1,0,0,1,0,1,1,0,1,0,0,1,0,1,0,1,0,0,1,1,0,1,0,0,1,
+                1,0,1,0,1,1,0,0,1,0,1,1,0,1,0,1,0,0,1,0,1,0,1,1,0,1,0,0,1,0];
+  let si = 0;
+  const sz = 8;
+  ctx.fillStyle = '#1A2340';
+  for (let r = 0; r < 15; r++) for (let col = 0; col < 15; col++) {
+    if (seed[si++ % seed.length]) ctx.fillRect(col*sz+5, r*sz+5, sz-1, sz-1);
+  }
+  // corner squares
+  [[5,5],[98,5],[5,98]].forEach(([ox,oy]) => {
+    ctx.fillStyle = '#1A2340'; ctx.fillRect(ox,oy,30,30);
+    ctx.fillStyle = '#fff';    ctx.fillRect(ox+4,oy+4,22,22);
+    ctx.fillStyle = '#1A2340'; ctx.fillRect(ox+9,oy+9,12,12);
+  });
+}
+
+// ══════════════════════════════════════════
+//  INIT  ←  只在第一次（localStorage 为空）才载入示范数据
+// ══════════════════════════════════════════
+if (records.length === 0) {
+  seedData();
+  saveData();
+}
+refreshEntryList();
+setTimeout(drawQR, 100);
+</script>
+</body>
+</html>
